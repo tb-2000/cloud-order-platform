@@ -3,10 +3,14 @@ kind: Service
 metadata:
   name: product-service
   namespace: cloud-order
+  labels:
+    app: product-service
 spec:
   type: ClusterIP
   selector:
     app: product-service
   ports:
-    - port: 8081
+    - name: http
+      port: 8081
       targetPort: 8081
+      protocol: TCP
