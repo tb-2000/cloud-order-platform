@@ -7,6 +7,11 @@ pipeline {
     }
     parameters {
         booleanParam(name: 'SIMULATE_K8S_FAILURE', defaultValue: false, description: 'Simulate Kubernetes deployment failure')
+        booleanParam(
+            name: 'SIMULATE_K6_FAILURE',
+            defaultValue: false,
+            description: 'Simulate a k6 threshold failure to test automatic rollback'
+        )
     }
 
     stages {
@@ -297,7 +302,7 @@ pipeline {
                         '''
                     }
                 }
-                
+
                 stage('k6 Smoke Test') {
                     steps {
                         powershell '''
@@ -327,12 +332,21 @@ pipeline {
 
                             Write-Host "Starting k6 smoke test..."
 
-                            kubectl apply -f infrastructure/kubernetes/performance/k6-smoke-job.yaml
+                            $manifest = kubectl set env `
+                                --local `
+                                -f infrastructure/kubernetes/performance/k6-smoke-job.yaml `
+                                "SIMULATE_K6_FAILURE=$($env:SIMULATE_K6_FAILURE)" `
+                                -o yaml
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Failed to configure k6 job"
+                            }
+
+                            $manifest | kubectl apply -f -
 
                             if ($LASTEXITCODE -ne 0) {
                                 throw "Failed to create k6 job"
                             }
-
                             $deadline = (Get-Date).AddSeconds(210)
                             $success = $false
 
