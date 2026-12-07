@@ -297,6 +297,92 @@ pipeline {
                         '''
                     }
                 }
+                
+                stage('k6 Smoke Test') {
+                    steps {
+                        powershell '''
+                            $ErrorActionPreference = "Stop"
+
+                            Write-Host "Updating k6 test scripts..."
+
+                            kubectl create configmap k6-scripts `
+                                --from-file=tests/performance/k6 `
+                                --namespace cloud-order `
+                                --dry-run=client -o yaml |
+                                kubectl apply -f -
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Failed to update k6 ConfigMap"
+                            }
+
+                            Write-Host "Removing previous k6 job..."
+
+                            kubectl delete job k6-smoke-test `
+                                -n cloud-order `
+                                --ignore-not-found=true
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Failed to remove previous k6 job"
+                            }
+
+                            Write-Host "Starting k6 smoke test..."
+
+                            kubectl apply -f infrastructure/kubernetes/performance/k6-smoke-job.yaml
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Failed to create k6 job"
+                            }
+
+                            $deadline = (Get-Date).AddSeconds(210)
+                            $success = $false
+
+                            while ((Get-Date) -lt $deadline) {
+                                $json = kubectl get job k6-smoke-test `
+                                    -n cloud-order -o json
+
+                                if ($LASTEXITCODE -ne 0) {
+                                    throw "Failed to retrieve k6 job status"
+                                }
+
+                                $job = $json | ConvertFrom-Json
+
+                                $complete = $job.status.conditions |
+                                    Where-Object {
+                                        $_.type -eq "Complete" -and
+                                        $_.status -eq "True"
+                                    }
+
+                                $failed = $job.status.conditions |
+                                    Where-Object {
+                                        $_.type -eq "Failed" -and
+                                        $_.status -eq "True"
+                                    }
+
+                                if ($complete) {
+                                    $success = $true
+                                    break
+                                }
+
+                                if ($failed) {
+                                    break
+                                }
+
+                                Start-Sleep -Seconds 3
+                            }
+
+                            Write-Host "k6 test results:"
+
+                            kubectl logs job/k6-smoke-test -n cloud-order
+
+                            if (-not $success) {
+                                throw "k6 smoke test failed or timed out"
+                            }
+
+                            Write-Host "k6 smoke test passed successfully"
+                        '''
+                    }
+                }
+
             }
 
             post {
