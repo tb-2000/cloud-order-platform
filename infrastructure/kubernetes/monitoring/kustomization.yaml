@@ -5,6 +5,7 @@ namespace: monitoring
 
 resources:
   - product-service-monitor.yaml
+  - product-service-alerts.yaml
 
 configMapGenerator:
   - name: product-service-dashboard

@@ -14,3 +14,19 @@ docker-compose -f infrastructure/docker/compose.yaml stop
 # Terminal 2: services/product-service
 cd C:\Users\Tom\vscode\cloud-order-platform\services\product-service
 mvn spring-boot:run
+
+
+# mit prometheus arbeiten (1. Terminal: product service starten und offen lassen!)
+cd C:\Users\Tom\vscode\cloud-order-platform
+docker-compose -f infrastructure/docker/compose.yaml up -d --force-recreate product-service
+kubectl port-forward -n cloud-order service/product-service 8083:8081
+-> http://localhost:8081
+
+# mit Grafana arbeiten (im 2.Terminal)
+cd C:\Users\Tom\vscode\cloud-order-platform
+kubectl port-forward -n monitoring service/monitoring-grafana 3000:80
+->http://localhost:3000
+
+# k6 Lasttests ausführen (im 3.Terminal)
+cd C:\Users\Tom\vscode\cloud-order-platform
+k6 run tests/performance/k6/*-test.js
