@@ -54,6 +54,7 @@ grafana:
       labelValue: "1"
       searchNamespace: monitoring
 
+
 alertmanager:
   enabled: true
 
@@ -65,6 +66,64 @@ alertmanager:
       limits:
         cpu: 200m
         memory: 256Mi
+
+  config:
+    global:
+      resolve_timeout: 5m
+
+    route:
+      receiver: default-receiver
+
+      group_by:
+        - namespace
+        - application
+        - severity
+
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+
+      routes:
+        - receiver: "null"
+          matchers:
+            - 'alertname = "Watchdog"'
+
+        - receiver: critical-receiver
+          matchers:
+            - 'application = "product-service"'
+            - 'severity = "critical"'
+          group_wait: 10s
+          group_interval: 1m
+          repeat_interval: 30m
+
+        - receiver: warning-receiver
+          matchers:
+            - 'application = "product-service"'
+            - 'severity = "warning"'
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 2h
+
+    inhibit_rules:
+      - source_matchers:
+          - 'alertname = "ProductServiceDown"'
+          - 'severity = "critical"'
+        target_matchers:
+          - 'severity = "warning"'
+          - 'application = "product-service"'
+        equal:
+          - namespace
+          - application
+
+    receivers:
+      - name: default-receiver
+      - name: critical-receiver
+      - name: warning-receiver
+      - name: "null"
+
+    templates:
+      - '/etc/alertmanager/config/*.tmpl'
+
 
 nodeExporter:
   enabled: true
