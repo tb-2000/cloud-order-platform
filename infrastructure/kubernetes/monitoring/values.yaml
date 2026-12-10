@@ -1,5 +1,7 @@
 prometheus:
   prometheusSpec:
+    externalUrl: "http://localhost:9090"
+    
     scrapeInterval: 15s
     evaluationInterval: 15s
 
@@ -53,12 +55,27 @@ grafana:
       label: grafana_dashboard
       labelValue: "1"
       searchNamespace: monitoring
+  
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki-gateway.monitoring.svc.cluster.local
+      isDefault: false
+      editable: false
+
 
 
 alertmanager:
   enabled: true
 
   alertmanagerSpec:
+    externalUrl: "http://localhost:9093"
+
+    secrets:
+      - alertmanager-smtp
+
     resources:
       requests:
         cpu: 50m
@@ -70,6 +87,12 @@ alertmanager:
   config:
     global:
       resolve_timeout: 5m
+
+      smtp_smarthost: 'mail.gmx.net:587'
+      smtp_from: 'tomblum@gmx.de'
+      smtp_auth_username: 'tomblum@gmx.de'
+      smtp_auth_password_file: '/etc/alertmanager/secrets/alertmanager-smtp/smtp-password'
+      smtp_require_tls: true
 
     route:
       receiver: default-receiver
@@ -117,13 +140,25 @@ alertmanager:
 
     receivers:
       - name: default-receiver
+
       - name: critical-receiver
+        email_configs:
+          - to: 'tomblum@gmx.de'
+            send_resolved: true
+            headers:
+              Subject: '[CRITICAL] Cloud Order Platform - {{ .Status | toUpper }}'
+
       - name: warning-receiver
+        email_configs:
+          - to: 'tomblum@gmx.de'
+            send_resolved: true
+            headers:
+              Subject: '[WARNING] Cloud Order Platform - {{ .Status | toUpper }}'
+
       - name: "null"
 
     templates:
       - '/etc/alertmanager/config/*.tmpl'
-
 
 nodeExporter:
   enabled: true
