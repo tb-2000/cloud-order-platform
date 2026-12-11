@@ -1,6 +1,9 @@
 pipeline {
     agent any 
 
+    triggers {
+        pollSCM('H * * * *')
+    }
     options {
         timestamps()
         disableConcurrentBuilds()
