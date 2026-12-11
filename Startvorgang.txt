@@ -1,5 +1,6 @@
 # Terminal 1: Projekt-Hauptverzeichnis
 cd C:\Users\Tom\vscode\cloud-order-platform
+cd C:\Users\Tom\vscode\cloud-order-platform\frontend
 # (veraltet)
 docker-compose -f infrastructure/docker/compose.yaml up -d
 
