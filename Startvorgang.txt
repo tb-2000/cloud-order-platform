@@ -17,11 +17,15 @@ cd C:\Users\Tom\vscode\cloud-order-platform\services\product-service
 mvn spring-boot:run
 
 
-# mit prometheus arbeiten (1. Terminal: product service starten und offen lassen!)
+# service starten product service starten und offen lassen!)
 cd C:\Users\Tom\vscode\cloud-order-platform
 docker-compose -f infrastructure/docker/compose.yaml up -d --force-recreate product-service
 kubectl port-forward -n cloud-order service/product-service 8083:8081
--> http://localhost:8081
+
+# prometheus starten im 2. terminal
+cd C:\Users\Tom\vscode\cloud-order-platfor
+kubectl port-forward -n monitoring service/monitoring-kube-prometheus-prometheus 9090:9090
+-> http://localhost:9090
 
 # mit Grafana arbeiten (im 2.Terminal)
 cd C:\Users\Tom\vscode\cloud-order-platform
